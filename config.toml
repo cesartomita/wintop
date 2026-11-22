@@ -1,0 +1,70 @@
+# ============================================================================
+# wintop — Configuração do Monitor de Recursos para Windows Terminal
+# Atalhos em execução:
+#   [q] Sair  [r] Recarregar config  [s] Ordenar CPU/RAM  [t] Tema  [b] Barra
+# ============================================================================
+
+[general]
+# Intervalo base de atualização em segundos (mínimo recomendado: 0.5)
+refresh_rate_sec = 1.0
+
+# Quantidade de amostras mantidas nos históricos (sparklines)
+history_size = 45
+
+# Cadência de varredura da tabela de processos (a cada N ciclos do refresh_rate_sec).
+# Manter em 2 garante < 0.5% de CPU média em máquinas Windows com 250+ processos.
+process_every_n_ticks = 2
+
+# Quantidade máxima de processos exibidos no painel Top Processes
+top_processes_count = 12
+
+# Critério inicial de ordenação de processos: "cpu", "memory" ou "disk" (alterne ao vivo com 's')
+sort_by = "cpu"
+
+# Se false, oculta automaticamente o painel GPU quando não houver GPU NVIDIA / pynvml
+show_empty_gpu = false
+
+# (Opcional) Caminho para arquivo .sensor / txt contendo a temperatura da CPU em °C
+cpu_temp_file = ""
+
+[panels]
+cpu = true
+memory = true
+disks = true
+network = true
+gpu = true
+top_processes = true
+watchlist = true
+
+[theme]
+# Tema inicial (você também pode alternar ao vivo apertando 't'):
+# Opções: "default", "btop_line", "cyberpunk", "nord", "dracula", "matrix", "ubuntu"
+preset = "default"
+
+# Estilo da barra de progresso (você também pode alternar ao vivo apertando 'b'):
+# Opções: "block" (█░), "line" (━─), "square" (■·), "braille" (⣿·), "shaded" (▓░), "pipe" (┃·)
+bar_style = "block"
+
+# Paleta de cores (sobrescreve o preset caso deseje customizar manualmente)
+ok = "bright_green"
+warn = "#f59e0b"
+crit = "bright_red"
+accent = "bright_cyan"
+border = "cyan"
+muted = "grey50"
+
+# Limiares percentuais para mudança automática de cor (verde -> amarelo -> vermelho)
+warn_threshold = 75.0
+crit_threshold = 90.0
+
+[watchlist]
+# Lista de executáveis monitorados em bloco dedicado (soma de CPU% e RAM de todas as instâncias).
+# Comparação case-insensitive; aceita com ou sem sufixo ".exe".
+targets = [
+    "sqlservr.exe",
+    "dockerd.exe",
+    "python.exe",
+    "chrome.exe",
+    "code.exe",
+    "wt.exe",
+]

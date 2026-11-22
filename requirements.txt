@@ -1,0 +1,4 @@
+psutil>=5.9.8
+rich>=13.7.0
+# Opcional para leitura de GPU NVIDIA (NVML nativo, zero subprocess):
+# nvidia-ml-py>=12.535.0

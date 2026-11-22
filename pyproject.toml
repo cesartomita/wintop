@@ -1,0 +1,25 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "wintop"
+version = "0.1.0"
+description = "Monitor de recursos TUI ultra-leve (estilo btop) para Windows Terminal"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "psutil>=5.9.8",
+    "rich>=13.7.0",
+]
+
+[project.optional-dependencies]
+gpu = [
+    "nvidia-ml-py>=12.535.0",
+]
+
+[project.scripts]
+wintop = "main:main"
+
+[tool.setuptools]
+py-modules = ["main", "ui", "collectors", "config"]
