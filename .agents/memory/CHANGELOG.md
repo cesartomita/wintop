@@ -4,6 +4,45 @@ Este arquivo registra cronologicamente (do mais recente para o mais antigo) toda
 
 ---
 
+## [2026-11-28] — v0.7.1: Subagente `revisor-pre-commit` e Delegação de Pesquisa ao `research`
+- **Contexto / Motivação**: Obter uma segunda opinião isolada (contexto próprio, somente leitura) antes de cada commit e evitar que investigações volumosas (ex.: engenharia reversa do `MSIAfterburner.exe` para descobrir `/m` vs `/s`) encham o contexto da conversa principal.
+- **Solução Aplicada**:
+  1. Criado o subagente `.agents/agents/revisor-pre-commit.md`, que lê o `git diff`, roda `check_guardrails.py --bench` e `check_manual_sync.py` e audita 10 regras do `AGENTS.md` não cobertas pelos scripts, devolvendo veredito e achados por arquivo/linha.
+  2. Documentada em `AGENTS.md` e `.agents/rules/memory-protocol.md` a delegação ao `revisor-pre-commit` e ao subagente embutido `research`.
+- **Arquivos Modificados**:
+  - `[NEW]` `.agents/agents/revisor-pre-commit.md`
+  - `[MODIFY]` `AGENTS.md`, `.agents/rules/memory-protocol.md`
+- **Impacto de Recursos**: Neutro (apenas governança de agentes; nenhum módulo executado pelo `wintop` foi alterado).
+- **Notas de Reversão (*Rollback*)**: Remover `.agents/agents/` e os bullets/itens correspondentes em `AGENTS.md` e `.agents/rules/memory-protocol.md`.
+
+---
+
+## [2026-11-28] — v0.7.0: Estilo de Barra `dot` (`●○`) para Ubuntu e Novos Temas `tokyo_night` e `solarized`
+- **Contexto / Motivação**: Dar ao tema `ubuntu` um estilo de barra exclusivo inspirado nos indicadores circulares GNOME/Yaru (`dot`: `●○`) e expandir o catálogo de temas integrados com `tokyo_night` e `solarized`.
+- **Solução Aplicada**:
+  1. Adicionado `"dot": ("●", "○")` a `BAR_STYLES` em `config.py` (total de 7 estilos de barra) e atribuído como `bar_style` padrão do preset `ubuntu`.
+  2. Adicionados os presets `"tokyo_night"` (`bar_style = "line"`) e `"solarized"` (`bar_style = "shaded"`) a `THEME_PRESETS` em `config.py` (total de 9 temas).
+  3. Atualizados comentários em `config.toml` e documentação em `docs/MANUAL.md`, `docs/guias/configuracao-e-temas.md` e `README.md`.
+- **Arquivos Modificados**:
+  - `[MODIFY]` `config.py`, `config.toml`, `docs/MANUAL.md`, `docs/guias/configuracao-e-temas.md`, `README.md`
+- **Impacto de Recursos**: Neutro (apenas entradas estáticas de dicionário e documentação; validado abaixo de `< 40,0 MB RAM` e `< 0,50% CPU`).
+- **Notas de Reversão (*Rollback*)**: Remover `"dot"` de `BAR_STYLES`, restaurar `"bar_style": "block"` no preset `"ubuntu"`, remover `"tokyo_night"` e `"solarized"` de `THEME_PRESETS` em `config.py` e reverter as tabelas na documentação.
+
+---
+
+## [2026-11-28] — v0.6.9: Flag `--msi-afterburner`, `auto_start_msi_afterburner` e Atualização da Watchlist
+- **Contexto / Motivação**: Permitir iniciar o MSI Afterburner minimizado na bandeja (`/m`) automaticamente ao abrir o `wintop` (sob demanda via CLI `--msi-afterburner` ou via `config.toml`), ajustar o padrão `top_processes_count = 20` e atualizar os alvos da `[watchlist]` para processos reais ativos no Windows (SQL Server + PolyBase, Docker Desktop + `com.docker.backend.exe`, `vmmemWSL` + `vmmem`, `Evernote.exe`, `python.exe`, `chrome.exe`, `code.exe`, `wt.exe`).
+- **Solução Aplicada**:
+  1. Adicionada `ensure_msi_afterburner_running()` em `collectors.py` usando Win32 `ShellExecuteW` (`shell32.dll` nativo via `ctypes`, zero `subprocess`) para abrir `MSIAfterburner.exe /m` (minimizado na bandeja, mantendo o processo ativo mesmo com `StartWithWindows=0`) e aguardar em duas etapas (UAC até 12s + `MAHMSharedMemory` até 6s).
+  2. Adicionado `--msi-afterburner` em `main.py` e `auto_start_msi_afterburner = false` (padrão `false`) em `config.py` / `config.toml`.
+  3. Atualizada a lista `[watchlist].targets` em `config.toml` e sincronizado `docs/MANUAL.md`.
+- **Arquivos Modificados**:
+  - `[MODIFY]` `config.toml`, `config.py`, `collectors.py`, `main.py`, `docs/MANUAL.md`
+- **Impacto de Recursos**: Neutro no loop da TUI (`< 40,0 MB RAM` e `< 0,50% CPU`; só executa na inicialização quando habilitado).
+- **Notas de Reversão (*Rollback*)**: Remover `ensure_msi_afterburner_running` de `collectors.py`, `--msi-afterburner` de `main.py`, `auto_start_msi_afterburner` de `config.py`/`config.toml` e restaurar a seção correspondente em `docs/MANUAL.md`.
+
+---
+
 ## [2026-11-22] — v0.6.8: Renomeação do Projeto e CLI para `wintop`
 - **Contexto / Motivação**: Simplificar e padronizar a identidade do projeto e o comando de terminal do nome hifenizado anterior para `wintop`, seguindo a ergonomia tradicional da família `*top` (`htop`, `btop`, `nvtop`).
 - **Arquivos Modificados**:
