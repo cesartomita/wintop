@@ -21,6 +21,7 @@ BAR_STYLES: dict[str, tuple[str, str]] = {
     "braille": ("⣿", "·"),
     "shaded": ("▓", "░"),
     "pipe": ("┃", "·"),
+    "dot": ("●", "○"),
 }
 
 BAR_STYLE_ORDER: tuple[str, ...] = tuple(BAR_STYLES.keys())
@@ -88,7 +89,25 @@ THEME_PRESETS: dict[str, dict[str, str]] = {
         "accent": "#e95420",
         "border": "#924d8b",
         "muted": "#8c7f89",
-        "bar_style": "block",
+        "bar_style": "dot",
+    },
+    "tokyo_night": {
+        "ok": "#9ece6a",
+        "warn": "#e0af68",
+        "crit": "#f7768e",
+        "accent": "#7dcfff",
+        "border": "#7aa2f7",
+        "muted": "#565f89",
+        "bar_style": "line",
+    },
+    "solarized": {
+        "ok": "#859900",
+        "warn": "#b58900",
+        "crit": "#dc322f",
+        "accent": "#2aa198",
+        "border": "#268bd2",
+        "muted": "#839496",
+        "bar_style": "shaded",
     },
 }
 
@@ -158,10 +177,11 @@ class AppConfig:
     refresh_rate_sec: float = 1.0
     history_size: int = 45
     process_every_n_ticks: int = 2
-    top_processes_count: int = 12
+    top_processes_count: int = 20
     sort_by: str = "cpu"  # "cpu" | "memory" | "disk"
     show_empty_gpu: bool = False
     cpu_temp_file: str = ""
+    auto_start_msi_afterburner: bool = False
     panels: PanelsConfig = field(default_factory=PanelsConfig)
     theme: ThemeConfig = field(default_factory=ThemeConfig)
     watchlist: tuple[str, ...] = DEFAULT_WATCHLIST
@@ -272,7 +292,7 @@ def load_config(path: Path | str = "config.toml") -> AppConfig:
         gen.get("process_every_n_ticks", raw.get("process_every_n_ticks")), 2, 1, 20
     )
     top_count = _as_int(
-        gen.get("top_processes_count", raw.get("top_processes_count")), 12, 3, 50
+        gen.get("top_processes_count", raw.get("top_processes_count")), 20, 3, 50
     )
     sort_raw = _as_str(gen.get("sort_by", raw.get("sort_by")), "cpu").lower()
     if sort_raw in ("memory", "mem", "ram"):
@@ -286,6 +306,10 @@ def load_config(path: Path | str = "config.toml") -> AppConfig:
     )
     cpu_temp_file = _as_str(
         gen.get("cpu_temp_file", raw.get("cpu_temp_file")), ""
+    )
+    auto_start_msi_afterburner = _as_bool(
+        gen.get("auto_start_msi_afterburner", raw.get("auto_start_msi_afterburner")),
+        False,
     )
 
     panels = PanelsConfig(
@@ -332,6 +356,7 @@ def load_config(path: Path | str = "config.toml") -> AppConfig:
         sort_by=sort_by,
         show_empty_gpu=show_empty_gpu,
         cpu_temp_file=cpu_temp_file,
+        auto_start_msi_afterburner=auto_start_msi_afterburner,
         panels=panels,
         theme=theme,
         watchlist=targets,
