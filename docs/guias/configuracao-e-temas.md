@@ -14,9 +14,11 @@ O `wintop` foi desenhado para ser 100% customizável sem tocar no código-fonte.
 refresh_rate_sec = 1.0
 history_size = 45
 process_every_n_ticks = 2
-top_processes_count = 12
+top_processes_count = 20
 sort_by = "cpu"
 show_empty_gpu = false
+cpu_temp_file = ""
+auto_start_msi_afterburner = false
 ```
 
 | Chave | Tipo | Padrão | Limites Aceitos | Descrição |
@@ -24,9 +26,11 @@ show_empty_gpu = false
 | `refresh_rate_sec` | `float` | `1.0` | `0.25` a `30.0` | Intervalo base (em segundos) para atualizar CPU, RAM, I/O de Disco, Rede e GPU. |
 | `history_size` | `int` | `45` | `10` a `240` | Quantidade de pontos históricos armazenados nos sparklines (`▁▂▃▄▅▆▇█`). |
 | `process_every_n_ticks` | `int` | `2` | `1` a `20` | Define a cada quantos ciclos de `refresh_rate_sec` a tabela completa de processos será varrida (`2` = a cada 2 segundos). Essencial para manter o uso de CPU `< 0,5%`. |
-| `top_processes_count` | `int` | `12` | `3` a `50` | Quantidade máxima de linhas listadas no painel **Top Processos**. |
+| `top_processes_count` | `int` | `20` | `3` a `50` | Quantidade máxima de linhas listadas no painel **Top Processos**. |
 | `sort_by` | `str` | `"cpu"` | `"cpu"`, `"memory"` ou `"disk"` | Ordenação inicial do painel Top Processos (pode ser alternada ao vivo com a tecla `s`). |
 | `show_empty_gpu` | `bool` | `false` | `true` / `false` | Se `false`, oculta automaticamente o painel de GPU quando não há GPU NVIDIA disponível, redistribuindo o espaço para CPU e Memória. |
+| `cpu_temp_file` | `str` | `""` | Caminho de arquivo | Caminho opcional para arquivo `.sensor`/`.txt` contendo a temperatura da CPU em °C. |
+| `auto_start_msi_afterburner` | `bool` | `false` | `true` / `false` | Se `true`, inicia automaticamente o MSI Afterburner minimizado (`/m`) caso esteja fechado ao abrir o `wintop`. |
 
 ---
 
@@ -59,8 +63,8 @@ O layout é organizado em 3 faixas horizontais:
 ## 3. Seção `[theme]` — Temas Predefinidos (`[t]`), Estilos de Barra (`[b]`) e Limiares
 
 Você pode alternar temas e estilos de barra **em tempo real** enquanto usa o monitor:
-- Pressione **`t`** para alternar entre os **7 Temas Integrados** (`default` → `btop_line` → `cyberpunk` → `nord` → `dracula` → `matrix` → `ubuntu`).
-- Pressione **`b`** para alternar apenas o **Estilo de Barra** (`block` `█░` → `line` `━─` → `square` `■·` → `braille` `⣿·` → `shaded` `▓░` → `pipe` `┃·`).
+- Pressione **`t`** para alternar entre os **9 Temas Integrados** (`default` → `btop_line` → `cyberpunk` → `nord` → `dracula` → `matrix` → `ubuntu` → `tokyo_night` → `solarized`).
+- Pressione **`b`** para alternar apenas o **Estilo de Barra** (`block` `█░` → `line` `━─` → `square` `■·` → `braille` `⣿·` → `shaded` `▓░` → `pipe` `┃·` → `dot` `●○`).
 
 ```toml
 [theme]
@@ -86,6 +90,7 @@ crit_threshold = 90.0
 | `"braille"` | `⣿⣿⣿⣿⣿⣿····` | `⣿` / `·` | Matriz Braille densa estilo `btop` |
 | `"shaded"` | `▓▓▓▓▓▓░░░░` | `▓` / `░` | Bloco texturizado suave |
 | `"pipe"` | `┃┃┃┃┃┃····` | `┃` / `·` | Barras verticais estilo `htop` |
+| `"dot"` | `●●●●●●○○○○` | `●` / `○` | Círculos/pílulas inspirados no GNOME / Ubuntu Yaru |
 
 ### Formatos de Cor Suportados
 O `wintop` aceita qualquer especificação de cor do **Rich** compatível com o Windows Terminal:
@@ -124,7 +129,7 @@ crit_threshold = 92.0
 ```toml
 [theme]
 preset = "ubuntu"
-bar_style = "block"
+bar_style = "dot"
 ok = "#38b44a"
 warn = "#f99b11"
 crit = "#ef2929"
