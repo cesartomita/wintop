@@ -16,7 +16,7 @@ history_size = 45
 process_every_n_ticks = 2
 
 # Quantidade máxima de processos exibidos no painel Top Processes
-top_processes_count = 12
+top_processes_count = 20
 
 # Critério inicial de ordenação de processos: "cpu", "memory" ou "disk" (alterne ao vivo com 's')
 sort_by = "cpu"
@@ -26,6 +26,9 @@ show_empty_gpu = false
 
 # (Opcional) Caminho para arquivo .sensor / txt contendo a temperatura da CPU em °C
 cpu_temp_file = ""
+
+# Se true, inicia automaticamente o MSI Afterburner minimizado na bandeja (/m) caso esteja fechado
+auto_start_msi_afterburner = false
 
 [panels]
 cpu = true
@@ -38,11 +41,11 @@ watchlist = true
 
 [theme]
 # Tema inicial (você também pode alternar ao vivo apertando 't'):
-# Opções: "default", "btop_line", "cyberpunk", "nord", "dracula", "matrix", "ubuntu"
+# Opções: "default", "btop_line", "cyberpunk", "nord", "dracula", "matrix", "ubuntu", "tokyo_night", "solarized"
 preset = "default"
 
 # Estilo da barra de progresso (você também pode alternar ao vivo apertando 'b'):
-# Opções: "block" (█░), "line" (━─), "square" (■·), "braille" (⣿·), "shaded" (▓░), "pipe" (┃·)
+# Opções: "block" (█░), "line" (━─), "square" (■·), "braille" (⣿·), "shaded" (▓░), "pipe" (┃·), "dot" (●○)
 bar_style = "block"
 
 # Paleta de cores (sobrescreve o preset caso deseje customizar manualmente)
@@ -62,9 +65,14 @@ crit_threshold = 90.0
 # Comparação case-insensitive; aceita com ou sem sufixo ".exe".
 targets = [
     "sqlservr.exe",
-    "dockerd.exe",
+    "mpdwsvc.exe",
+    "Docker Desktop.exe",
+    "com.docker.backend.exe",
+    "vmmemWSL",
+    "vmmem",
     "python.exe",
     "chrome.exe",
     "code.exe",
-    "wt.exe",
+    "Evernote.exe",
+    "wt.exe"
 ]
