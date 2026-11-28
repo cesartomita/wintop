@@ -15,7 +15,11 @@ from pathlib import Path
 from rich.console import Console
 from rich.live import Live
 
-from collectors import SystemCollector, _WindowsCpuTempReader
+from collectors import (
+    SystemCollector,
+    _WindowsCpuTempReader,
+    ensure_msi_afterburner_running,
+)
 from config import AppConfig, load_config
 from ui import DashboardRenderer
 
@@ -58,6 +62,11 @@ def parse_args() -> argparse.Namespace:
         "--diag-temp",
         action="store_true",
         help="Diagnostica as 6 fontes de temperatura da CPU no Windows e encerra",
+    )
+    parser.add_argument(
+        "--msi-afterburner",
+        action="store_true",
+        help="Inicia automaticamente o MSI Afterburner minimizado (/m) caso não esteja aberto",
     )
     return parser.parse_args()
 
@@ -104,13 +113,23 @@ def main() -> int:
 
     config = load_config(cfg_path)
     console = Console()
+    msi_status_msg = ""
+    if args.msi_afterburner or config.auto_start_msi_afterburner:
+        console.print("[grey70]Verificando / iniciando MSI Afterburner (/m)...[/]")
+        _ok, msi_status_msg = ensure_msi_afterburner_running()
+
     if args.diag_temp:
+        if msi_status_msg:
+            console.print(f"[bold bright_cyan]• {msi_status_msg}[/]")
         return _run_temp_diagnostic(config, console)
 
     collector = SystemCollector(config)
     renderer = DashboardRenderer(config)
 
     status_clear_at = 0.0
+    if msi_status_msg:
+        renderer.status_message = msi_status_msg
+        status_clear_at = time.perf_counter() + 4.0
 
     try:
         # auto_refresh=False elimina a thread interna do Rich (que redesenharia a tela 4x/seg),
