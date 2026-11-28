@@ -1,6 +1,6 @@
 # 📖 Manual Completo de Uso, Ações e Funcionalidades (`wintop`)
 
-> **Versão atual do Manual:** `v0.6.4`  
+> **Versão atual do Manual:** `v0.7.1`  
 > **Público-alvo:** Usuários e operadores do `wintop` no Windows Terminal.
 
 ---
@@ -34,7 +34,10 @@ uv run wintop --config caminho/para/meu_config.toml
 # 4. Diagnosticar por que a temperatura da CPU está ativa ou em N/D
 uv run wintop --diag-temp
 
-# 5. Instalando como comando global no Windows (para rodar 'wintop' de qualquer pasta)
+# 5. Iniciar automaticamente o MSI Afterburner minimizado (/m) ao abrir o wintop
+uv run wintop --msi-afterburner
+
+# 6. Instalando como comando global no Windows (para rodar 'wintop' de qualquer pasta)
 uv tool install -e .
 ```
 
@@ -46,8 +49,8 @@ O `wintop` possui um sistema de leitura de teclado não-bloqueante nativo do Win
 
 | Tecla | Nome da Ação | O que acontece na tela? |
 | :---: | :--- | :--- |
-| **`t`** | **Alternar Tema de Cores** | Cicla imediatamente pelos **7 temas integrados** (`default` → `btop_line` → `cyberpunk` → `nord` → `dracula` → `matrix` → `ubuntu`). Cada tema aplica sua própria paleta TrueColor e seu estilo de barra padrão. |
-| **`b`** | **Alternar Estilo de Barra** | Cicla imediatamente pelos **6 formatos visuais de barra** (`█░` → `━─` → `■·` → `⣿·` → `▓░` → `┃·`), mantendo as cores do tema que estiver ativo no momento. |
+| **`t`** | **Alternar Tema de Cores** | Cicla imediatamente pelos **9 temas integrados** (`default` → `btop_line` → `cyberpunk` → `nord` → `dracula` → `matrix` → `ubuntu` → `tokyo_night` → `solarized`). Cada tema aplica sua própria paleta TrueColor e seu estilo de barra padrão. |
+| **`b`** | **Alternar Estilo de Barra** | Cicla imediatamente pelos **7 formatos visuais de barra** (`█░` → `━─` → `■·` → `⣿·` → `▓░` → `┃·` → `●○`), mantendo as cores do tema que estiver ativo no momento. |
 | **`s`** | **Alternar Ordenação de Processos** | Cicla instantaneamente o critério do painel **Top Processos** entre **Maior Uso de CPU (`CPU% ▼`)** → **Maior Uso de Memória (`RAM ▼`)** → **Maior Uso de Disco (`DISCO ▼`)**. |
 | **`r`** | **Hot-Reload (`config.toml`)** | Recarrega o arquivo `config.toml` do disco ao vivo. Ideal para ligar/desligar painéis, editar a `watchlist` ou testar cores customizadas sem fechar o programa. |
 | **`q`** ou **`Ctrl+C`** | **Sair Limpamente** | Encerra o monitoramento imediatamente, restaurando o buffer do terminal e fechando os handles nativos (`nvml.dll` e `pdh.dll`). |
@@ -60,7 +63,7 @@ O `wintop` possui um sistema de leitura de teclado não-bloqueante nativo do Win
 
 ## 3. Catálogo de Temas (`[t]`) e Estilos de Barra (`[b]`)
 
-### 3.1. Os 7 Temas Integrados (Tecla `t`)
+### 3.1. Os 9 Temas Integrados (Tecla `t`)
 
 | Código (`preset`) | Estilo Visual | Normal (`ok`) | Alerta (`warn`) | Crítico (`crit`) | Destaque (`accent`) | Borda (`border`) | Barra Padrão |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -70,11 +73,13 @@ O `wintop` possui um sistema de leitura de teclado não-bloqueante nativo do Win
 | **`nord`** | Ártico Suave / Conforto Visual | `#a3be8c` | `#ebcb8b` | `#bf616a` | `#88c0d0` | `#5e81ac` | `braille` (`⣿·`) |
 | **`dracula`** | Roxo/Rosa Vampiro | `#50fa7b` | `#ffb86c` | `#ff5555` | `#ff79c6` | `#bd93f9` | `shaded` (`▓░`) |
 | **`matrix`** | Terminal Fósforo Verde | `#00ff41` | `#eab308` | `#ef4444` | `#4ade80` | `#15803d` | `pipe` (`┃·`) |
-| **`ubuntu`** | Ubuntu Yaru / Canonical (Orange & Aubergine) | `#38b44a` | `#f99b11` | `#ef2929` | `#e95420` | `#924d8b` | `block` (`█░`) |
+| **`ubuntu`** | Ubuntu Yaru / Canonical (Orange & Aubergine) | `#38b44a` | `#f99b11` | `#ef2929` | `#e95420` | `#924d8b` | `dot` (`●○`) |
+| **`tokyo_night`** | Tokyo Night (Indigo & Neon Cyan) | `#9ece6a` | `#e0af68` | `#f7768e` | `#7dcfff` | `#7aa2f7` | `line` (`━─`) |
+| **`solarized`** | Solarized Clássico (Teal & Gold) | `#859900` | `#b58900` | `#dc322f` | `#2aa198` | `#268bd2` | `shaded` (`▓░`) |
 
 ---
 
-### 3.2. Os 6 Estilos de Barra de Uso (Tecla `b`)
+### 3.2. Os 7 Estilos de Barra de Uso (Tecla `b`)
 
 Você pode usar qualquer estilo de barra com qualquer tema pressionando **`b`**:
 
@@ -86,6 +91,7 @@ Você pode usar qualquer estilo de barra com qualquer tema pressionando **`b`**:
 | **`braille`** | `⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿⣿········` | `⣿` / `·` | Pontos Braille densos idênticos ao `btop` original. |
 | **`shaded`** | `▓▓▓▓▓▓▓▓▓▓▓▓░░░░░░░░` | `▓` / `░` | Textura reticulada suave. |
 | **`pipe`** | `┃┃┃┃┃┃┃┃┃┃┃┃········` | `┃` / `·` | Barras verticais clássicas estilo `htop`. |
+| **`dot`** | `●●●●●●●●●●●●○○○○○○○○` | `●` / `○` | Círculos/pílulas inspirados no design GNOME / Ubuntu Yaru. |
 
 ---
 
@@ -188,13 +194,14 @@ Resumo de todas as chaves disponíveis no arquivo [`config.toml`](../config.toml
 | `[general]` | `refresh_rate_sec` | `1.0` | Intervalo de atualização em segundos (`0.25` a `30.0`). |
 | `[general]` | `history_size` | `45` | Largura máxima dos históricos/sparklines (`10` a `240`). |
 | `[general]` | `process_every_n_ticks` | `2` | Atualiza processos a cada `N` ciclos (`2` = a cada 2s). |
-| `[general]` | `top_processes_count` | `12` | Quantidade de processos exibidos no Top Processos (`3` a `50`). |
+| `[general]` | `top_processes_count` | `20` | Quantidade de processos exibidos no Top Processos (`3` a `50`). |
 | `[general]` | `sort_by` | `"cpu"` | `"cpu"`, `"memory"` ou `"disk"`. |
 | `[general]` | `show_empty_gpu` | `false` | Se `false`, oculta o painel GPU caso não haja GPU NVIDIA. |
 | `[general]` | `cpu_temp_file` | `""` | Caminho opcional para arquivo `.sensor` com a temperatura da CPU. |
+| `[general]` | `auto_start_msi_afterburner` | `false` | Se `true`, inicia automaticamente o MSI Afterburner minimizado (`/m`) ao abrir o `wintop`. |
 | `[panels]` | `cpu`, `memory`, `disks`, `network`, `gpu`, `top_processes`, `watchlist` | `true` | `true` ou `false` (remove o painel e redistribui o espaço na tela). |
-| `[theme]` | `preset` | `"default"` | `"default"`, `"btop_line"`, `"cyberpunk"`, `"nord"`, `"dracula"`, `"matrix"`, `"ubuntu"`. |
-| `[theme]` | `bar_style` | `"block"` | `"block"`, `"line"`, `"square"`, `"braille"`, `"shaded"`, `"pipe"`. |
+| `[theme]` | `preset` | `"default"` | `"default"`, `"btop_line"`, `"cyberpunk"`, `"nord"`, `"dracula"`, `"matrix"`, `"ubuntu"`, `"tokyo_night"`, `"solarized"`. |
+| `[theme]` | `bar_style` | `"block"` | `"block"`, `"line"`, `"square"`, `"braille"`, `"shaded"`, `"pipe"`, `"dot"`. |
 | `[theme]` | `ok`, `warn`, `crit`, `accent`, `border`, `muted` | *(Cores)* | Aceita nomes Rich (`"bright_green"`) ou Hex TrueColor (`"#f59e0b"`). |
 | `[theme]` | `warn_threshold` / `crit_threshold` | `75.0` / `90.0` | Limiares percentuais para cor de alerta e cor crítica. |
 | `[watchlist]` | `targets` | `[...]` | Lista de executáveis monitorados na Watchlist (com ou sem `.exe`). |
@@ -205,7 +212,7 @@ Resumo de todas as chaves disponíveis no arquivo [`config.toml`](../config.toml
 
 ### P1: Por que a temperatura da CPU mostra `🌡 N/D` em PCs Desktop?
 Em processadores desktop (AMD Ryzen / Intel Core), o registrador térmico do processador fica bloqueado pelo kernel do Windows (*Ring-0*). Execute `uv run wintop --diag-temp` para verificar exatamente qual das 6 fontes está ativa, bloqueada ou faltando habilitar, e abra uma destas opções em segundo plano (sem precisar reiniciar o `wintop`):
-1. **MSI Afterburner:** abra-o e, em *Configurações → Monitoramento*, marque **Temperatura da CPU**.
+1. **MSI Afterburner:** abra-o e, em *Configurações → Monitoramento*, marque **Temperatura da CPU**. Você também pode iniciá-lo automaticamente pelo `wintop` usando `uv run wintop --msi-afterburner` ou definindo `auto_start_msi_afterburner = true` no `config.toml`.
 2. **HWiNFO64:** abra no modo *Sensors-only* com **Shared Memory Support** ativado nas configurações.
 3. **[Core Temp](https://www.alcpu.com/CoreTemp/)** ou **AIDA64:** abra minimizado na bandeja do sistema.
 4. **Permissão igual:** se o utilitário estiver rodando como *Administrador*, execute o Windows Terminal também como Administrador.
