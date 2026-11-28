@@ -671,6 +671,112 @@ class _WindowsCpuTempReader:
             self._pdh_supported = False
 
 
+def _is_msi_afterburner_proc_running() -> bool:
+    try:
+        for p in psutil.process_iter(["name"]):
+            if (p.info.get("name") or "").lower() == "msiafterburner.exe":
+                return True
+    except Exception:
+        pass
+    return False
+
+
+def ensure_msi_afterburner_running(
+    uac_timeout_sec: float = 12.0,
+    shm_timeout_sec: float = 6.0,
+) -> tuple[bool, str]:
+    """
+    Garante que o MSI Afterburner esteja em execução para publicar `MAHMSharedMemory`.
+    Caso esteja fechado, inicia `MSIAfterburner.exe /m` (minimizado na bandeja e mantido
+    aberto; `/s` fecharia imediatamente quando `StartWithWindows=0`) via Win32
+    `ShellExecuteW` (`shell32.dll` nativo via ctypes, zero `subprocess`).
+    """
+    if sys.platform != "win32":
+        return False, "Disponível apenas no Windows"
+
+    probe = _WindowsCpuTempReader()
+    try:
+        temp = probe._read_mahm_shm()
+        if temp is not None:
+            return True, f"MSI Afterburner ativo ({temp:.0f}°C)"
+
+        already_running = _is_msi_afterburner_proc_running()
+        if not already_running:
+            candidates: list[str] = []
+            for env_key, fallback in (
+                ("ProgramFiles(x86)", r"C:\Program Files (x86)"),
+                ("ProgramFiles", r"C:\Program Files"),
+            ):
+                base = os.environ.get(env_key, fallback)
+                if base:
+                    candidates.append(
+                        os.path.join(base, "MSI Afterburner", "MSIAfterburner.exe")
+                    )
+            exe_path = next((p for p in candidates if os.path.isfile(p)), "")
+            if not exe_path:
+                return False, "MSIAfterburner.exe não encontrado em Program Files"
+
+            try:
+                shell32 = ctypes.WinDLL("shell32", use_last_error=True)
+                shell32.ShellExecuteW.argtypes = [
+                    wintypes.HWND,
+                    wintypes.LPCWSTR,
+                    wintypes.LPCWSTR,
+                    wintypes.LPCWSTR,
+                    wintypes.LPCWSTR,
+                    ctypes.c_int,
+                ]
+                shell32.ShellExecuteW.restype = wintypes.HINSTANCE
+                work_dir = os.path.dirname(exe_path)
+                # /m inicia minimizado na bandeja e mantém o app aberto (/s encerra se StartWithWindows=0)
+                res = shell32.ShellExecuteW(None, "open", exe_path, "/m", work_dir, 7)
+                if not res or int(res) <= 32:
+                    return (
+                        False,
+                        f"Não foi possível iniciar o MSI Afterburner (código {res})",
+                    )
+            except Exception as exc:
+                return False, f"Erro ao iniciar MSI Afterburner ({exc})"
+
+            # Etapa 1: aguarda confirmação do UAC e surgimento do processo MSIAfterburner.exe
+            uac_deadline = time.perf_counter() + max(1.0, uac_timeout_sec)
+            while time.perf_counter() < uac_deadline:
+                if _is_msi_afterburner_proc_running() or probe._read_mahm_shm() is not None:
+                    break
+                time.sleep(0.2)
+
+        # Etapa 2: processo ativo -> aguarda inicialização do driver e 1º ciclo de polling (HwPollPeriod=1000ms)
+        shm_deadline = time.perf_counter() + max(1.0, shm_timeout_sec)
+        last_detail = ""
+        while time.perf_counter() < shm_deadline:
+            temp = probe._read_mahm_shm()
+            if temp is not None:
+                return True, f"MSI Afterburner ativo ({temp:.0f}°C)"
+            _, detail = probe._probe_shm(
+                ("MAHMSharedMemory", "Global\\MAHMSharedMemory"),
+                probe._parse_mahm_ptr,
+                map_size=0,
+            )
+            last_detail = detail
+            if "Acesso negado" in detail:
+                return (
+                    False,
+                    "MSI Afterburner aberto (rode o terminal como Admin para ler a temp)",
+                )
+            if "não está ativa em Monitoramento" in detail:
+                return (
+                    False,
+                    "MSI Afterburner aberto (ative 'Temperatura da CPU' em Monitoramento)",
+                )
+            time.sleep(0.25)
+
+        if last_detail and last_detail != "Fechado / Inativo":
+            return False, f"MSI Afterburner: {last_detail}"
+        return True, "MSI Afterburner iniciado em segundo plano"
+    finally:
+        probe.close()
+
+
 class _WindowsGpuEngineReader:
     """
     Lê os sub-motores WDDM 2.0+ da GPU (`3D`, `Copy`, `VideoDecode`, `VideoEncode`)
