@@ -29,7 +29,7 @@ Diferente de monitores genéricos portados do Linux que sofrem com o custo de sy
 ## 📚 Documentação Detalhada (`/docs`)
 
 Consulte a pasta `/docs` (com o manual principal na raiz e guias/ADRs organizados em subpastas):
-- **[📖 Manual Completo de Uso, Ações e Funcionalidades (`docs/MANUAL.md`)](./docs/MANUAL.md)** — Manual passo a passo cobrindo instalação, todas as teclas interativas (`q`, `r`, `s`, `t`, `b`), os 7 temas, os 6 estilos de barra, motores de GPU (`3D`, `Copy`, `V.Dec`, `V.Enc`, `Bus`), sensores de CPU e FAQ.
+- **[📖 Manual Completo de Uso, Ações e Funcionalidades (`docs/MANUAL.md`)](./docs/MANUAL.md)** — Manual passo a passo cobrindo instalação, todas as teclas interativas (`q`, `r`, `s`, `t`, `b`), os 9 temas, os 7 estilos de barra, motores de GPU (`3D`, `Copy`, `V.Dec`, `V.Enc`, `Bus`), sensores de CPU e FAQ.
 - **[📊 Guia Visual, Legenda de Cores e Explicação de Cada Painel](./docs/guias/guia-visual-e-cores.md)** — Entenda o significado das cores (Verde, Âmbar `#f59e0b`, Vermelho, Ciano), barras de discos (`█░`), sparklines (`▁▂▃▄▅▆▇█`), I/O e Watchlist.
 - **[⚙️ Guia de Customização, Paletas e `config.toml`](./docs/guias/configuracao-e-temas.md)** — Todas as opções do `config.toml`, exemplos de paletas TrueColor prontas e uso do Hot-Reload (`r`).
 - **[⚡ Arquitetura Interna e Engenharia de Performance no Windows](./docs/guias/arquitetura-e-performance.md)** — Detalhamento técnico de como o `wintop` opera com `~16,7 MB RAM` e `~0,34% CPU`.
@@ -64,6 +64,9 @@ uv run wintop --config caminho/para/meu_config.toml
 
 # 5. Diagnosticar as 6 fontes de temperatura da CPU
 uv run wintop --diag-temp
+
+# 6. Iniciar automaticamente o MSI Afterburner minimizado (/m) caso esteja fechado
+uv run wintop --msi-afterburner
 ```
 
 #### Instalação Global como Ferramenta CLI via `uv`
@@ -102,8 +105,8 @@ python main.py
 | **`q`** ou **`Ctrl+C`** | Encerra o `wintop` limpa e instantaneamente |
 | **`r`** | Recarrega o arquivo `config.toml` ao vivo (atualiza painéis, cores, cadência e watchlist sem reiniciar) |
 | **`s`** | Cicla instantaneamente a ordenação do painel **Top Processos** entre **CPU%** (`cpu`), **RAM** (`memory`) e **Disco** (`disk`) |
-| **`t`** | Alterna ao vivo entre os **7 Temas de Cores** (`default`, `btop_line`, `cyberpunk`, `nord`, `dracula`, `matrix`, `ubuntu`) |
-| **`b`** | Alterna ao vivo entre os **6 Estilos de Barra de Uso** (`█░`, `━─`, `■·`, `⣿·`, `▓░`, `┃·`) |
+| **`t`** | Alterna ao vivo entre os **9 Temas de Cores** (`default`, `btop_line`, `cyberpunk`, `nord`, `dracula`, `matrix`, `ubuntu`, `tokyo_night`, `solarized`) |
+| **`b`** | Alterna ao vivo entre os **7 Estilos de Barra de Uso** (`█░`, `━─`, `■·`, `⣿·`, `▓░`, `┃·`, `●○`) |
 
 ---
 
@@ -116,7 +119,7 @@ Toda a configuração reside no arquivo [`config.toml`](./config.toml). Se o arq
 refresh_rate_sec = 1.0        # Intervalo base de atualização (segundos)
 history_size = 45             # Tamanho dos gráficos históricos (sparklines)
 process_every_n_ticks = 2     # Atualiza lista de processos a cada N ciclos (2 = a cada 2s)
-top_processes_count = 12      # Número máximo de processos no Top Processos
+top_processes_count = 20      # Número máximo de processos no Top Processos
 sort_by = "cpu"               # Ordenação inicial: "cpu", "memory" ou "disk"
 show_empty_gpu = false        # Se false, oculta o painel GPU quando indisponível
 
