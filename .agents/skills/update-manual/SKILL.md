@@ -57,3 +57,16 @@ O script deve retornar `STATUS: OK (100% sincronizado)` com código de saída `0
 
 ### Passo 5: Registrar no Changelog da Memória Persistente
 Registre a atualização no topo de [`.agents/memory/CHANGELOG.md`](../../memory/CHANGELOG.md) conforme o protocolo de memória do projeto.
+
+### Passo 6: Regenerar Screenshots e GIF (`docs/assets/`)
+Sempre que o layout visual (`ui.py`), novos painéis, barras ou temas forem alterados:
+1. Execute o gerador portátil com telemetria 100% sanitizada:
+   ```powershell
+   uv run --no-sync python .agents/skills/update-manual/scripts/generate_assets.py
+   ```
+2. Parâmetros validados do gerador (`scripts/generate_assets.py`):
+   - **Resolução:** `Console(width=218, height=45)` (`2677×1151 px`) para que `VRAM (3.5 GB/12.0 GB)`, `Memória` e `Procs` caibam em linha única sem quebra.
+   - **Moldura & Fonte:** SVG sem bordas (`FRAMELESS_SVG_FORMAT` + `Cascadia Mono`) dentro de barra autêntica do Windows Terminal (Windows 11) capturado via Chrome/Edge headless.
+   - **Privacidade:** usa apenas `workstation-01`, `NVIDIA GeForce RTX 4070` e processos genéricos (zero dados pessoais).
+   - **GIF:** 30 quadros alternando 6 temas (`default`, `btop_line`, `ubuntu`, `tokyo_night`, `cyberpunk`, `dracula`), compilado via `ffmpeg` em 2 passagens (`2.5 fps`, `scale=1200:-1:flags=lanczos`, `palettegen=stats_mode=diff`).
+3. Inspecione visualmente os PNGs gerados antes de commitar para confirmar que nenhuma linha quebrou ou foi cortada.
