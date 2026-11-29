@@ -265,9 +265,9 @@ class DashboardRenderer:
         )
         if cpu.temp_c is not None:
             t_col = thm.color_for_percent(cpu.temp_c)
-            head_right.append(f"🌡 {cpu.temp_c:.0f}°C", style=f"bold {t_col}")
+            head_right.append(f"{cpu.temp_c:.0f}°C", style=f"bold {t_col}")
         else:
-            head_right.append("🌡 N/D", style=thm.muted)
+            head_right.append("N/D", style=thm.muted)
 
         top_line.add_row(head_left, head_right)
         tbl.add_row(top_line)
