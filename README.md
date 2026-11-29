@@ -2,6 +2,23 @@
 
 Monitor de recursos em terminal (estilo `btop`) ultra-leve, modular e altamente customizável, projetado especificamente para rodar no **Windows Terminal** com **Python 3.12+**.
 
+<p align="center">
+  <img src="./docs/assets/wintop-demo.gif" alt="wintop em ação alternando temas ao vivo no Windows Terminal" width="960" />
+</p>
+
+<details>
+<summary>📸 Ver screenshots por tema (<code>default</code>, <code>ubuntu</code>, <code>tokyo_night</code>, <code>cyberpunk</code>)</summary>
+
+| `default` (`█░`) | `ubuntu` (`●○`) |
+| :---: | :---: |
+| ![wintop tema default](./docs/assets/wintop-default.png) | ![wintop tema ubuntu](./docs/assets/wintop-ubuntu.png) |
+
+| `tokyo_night` (`━─`) | `cyberpunk` (`■·`) |
+| :---: | :---: |
+| ![wintop tema tokyo_night](./docs/assets/wintop-tokyo-night.png) | ![wintop tema cyberpunk](./docs/assets/wintop-cyberpunk.png) |
+
+</details>
+
 ---
 
 ## 🎯 Destaques e Orçamento de Performance
