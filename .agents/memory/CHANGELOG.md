@@ -4,6 +4,33 @@ Este arquivo registra cronologicamente (do mais recente para o mais antigo) toda
 
 ---
 
+## [2026-11-28] — v0.7.3: Estrutura SDD + TDD e Remoção de Emoticon Térmico
+- **Contexto / Motivação**: Estruturar o repositório para desenvolvimento orientado por IA com **SDD** e **TDD** (mantendo a arquitetura enxuta dos 4 módulos na raiz, sem DDD/`domain/`), criando o diário local `changelog/` (ignorado pelo `.gitignore`), as skills do fluxo (`sdd-feature-builder`, `tdd-domain-workflow`, `project-changelog`), guardrails numerados `G-01`..`G-09` em `AGENTS.md`, além da remoção do emoticon `🌡` na exibição da temperatura da CPU.
+- **Solução Aplicada**:
+  1. Criada a estrutura local `changelog/` (`README.md`, `CHANGELOG.md`, `CONTEXTO_APRENDIZADO.md`, `specs/README.md`, `specs/001-baseline.md`), com `/changelog/` adicionado ao `.gitignore`.
+  2. Criadas as skills `.agents/skills/sdd-feature-builder/` (com `sdd-template.md` e `subagent-prompts.md`), `tdd-domain-workflow/` e `project-changelog/`, e atualizado `AGENTS.md` com mapa arquitetural e guardrails `G-01`..`G-09`.
+  3. Removido o emoticon `🌡 ` da renderização da temperatura da CPU em `ui.py` e `main.py` (coberto em `tests/test_ui.py`).
+- **Arquivos Modificados**:
+  - `[NEW]` `changelog/*`, `.agents/skills/sdd-feature-builder/*`, `.agents/skills/tdd-domain-workflow/*`, `.agents/skills/project-changelog/*`
+  - `[MODIFY]` `AGENTS.md`, `.gitignore`, `ui.py`, `main.py`, `tests/test_ui.py`
+- **Impacto de Recursos**: Neutro no loop da TUI (`< 40,0 MB RAM` e `< 0,50% CPU`).
+- **Notas de Reversão (*Rollback*)**: Remover `changelog/`, as 3 novas skills em `.agents/skills/`, restaurar `🌡` em `ui.py`/`main.py`/`tests/test_ui.py` e reverter `AGENTS.md`/`.gitignore`.
+
+---
+
+## [2026-11-28] — v0.7.2: Suíte de Testes Automatizados (`tests/`) com `unittest`
+- **Contexto / Motivação**: Garantir verificação automatizada de comportamento (além da auditoria AST e do benchmark) usando apenas a stdlib `unittest` do Python 3.12+, sem adicionar dependências externas ao projeto.
+- **Solução Aplicada**:
+  1. Criados `tests/test_config.py`, `tests/test_collectors.py` e `tests/test_ui.py` cobrindo validação/clamping TOML, catálogos de temas/barras, parsers binários de temperatura (`Core Temp`, `HWiNFO64`, `MSI Afterburner MAHM`, `AIDA64` e `.sensor`), ordenação Top-K, formatação/renderização Rich e ciclo único somente-leitura do `SystemCollector`.
+  2. Documentado o comando `uv run python -m unittest discover -s tests -v` em `AGENTS.md` e incluído no roteiro de `.agents/agents/revisor-pre-commit.md`.
+- **Arquivos Modificados**:
+  - `[NEW]` `tests/test_config.py`, `tests/test_collectors.py`, `tests/test_ui.py`
+  - `[MODIFY]` `AGENTS.md`, `.agents/agents/revisor-pre-commit.md`
+- **Impacto de Recursos**: Neutro (arquivos de teste em `tests/` não são importados pelo `wintop` em runtime; validado abaixo de `< 40,0 MB RAM` e `< 0,50% CPU`).
+- **Notas de Reversão (*Rollback*)**: Remover a pasta `tests/` e as linhas de comando de teste em `AGENTS.md` e `.agents/agents/revisor-pre-commit.md`.
+
+---
+
 ## [2026-11-28] — v0.7.1: Subagente `revisor-pre-commit` e Delegação de Pesquisa ao `research`
 - **Contexto / Motivação**: Obter uma segunda opinião isolada (contexto próprio, somente leitura) antes de cada commit e evitar que investigações volumosas (ex.: engenharia reversa do `MSIAfterburner.exe` para descobrir `/m` vs `/s`) encham o contexto da conversa principal.
 - **Solução Aplicada**:
