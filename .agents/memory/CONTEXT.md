@@ -26,3 +26,17 @@ Este diretório (`.agents/memory/`) funciona como a **memória persistente (Long
 - **ADR-0006 ([`0006-...md`](../../docs/adr/0006-leitura-de-temperatura-da-cpu-em-user-space-sem-driver-ring0.md))**: Zero driver *Ring-0* próprio; cascata de 6 fontes em User-Space (`.sensor`, Core Temp Ex, HWiNFO64 `b"SiWH"`, MSI Afterburner `b"MHAM"` offset `1320`, AIDA64 e ACPI PDH) + `--diag-temp`.
 - **ADR-0007 ([`0007-...md`](../../docs/adr/0007-tui-passiva-sem-threads-estilos-truecolor-e-configuracao-toml.md))**: `Live(auto_refresh=False)`, sleep fatiado `80 ms` com `msvcrt.kbhit()`, parser `tomllib`, 7 temas TrueColor (`#f59e0b`, `ubuntu`) e 6 estilos de barra.
 - **ADR-0008 ([`0008-...md`](../../docs/adr/0008-governanca-automatizada-quality-gate-e-sincronizacao-de-manual.md))**: Governança via skills `.agents/skills/` (`performance-guardrails`, `update-manual`, `preparador-open-source`) e memória persistente em `.agents/memory/`.
+
+---
+
+## Geração Reprodutível de Screenshots e GIF (`docs/assets/`)
+
+Sempre que o layout da TUI (`ui.py`), cabeçalho ou temas mudarem, regenere os 4 PNGs e o `wintop-demo.gif` do `README.md` com:
+
+```powershell
+uv run --no-sync python .agents/skills/update-manual/scripts/generate_assets.py
+```
+
+- **Pipeline:** `DashboardRenderer` + Rich `Console(width=218, height=45, record=True)` → SVG sem moldura (`Cascadia Mono`) → HTML com barra autêntica do **Windows 11 Windows Terminal** (`wintop — Windows PowerShell`) → Chrome/Edge `--headless=new --screenshot` (`2677×1151 px`) → `ffmpeg` 2 passagens (`framerate=2.5`, `scale=1200:-1:flags=lanczos`, `palettegen=stats_mode=diff`).
+- **Por que `218` colunas:** Garante que `VRAM: ... (3.5 GB/12.0 GB)`, `Memória` e `Procs: 250` caibam em linha única com folga.
+- **Regra de privacidade:** O script usa exclusivamente dados sintéticos sanitizados (`workstation-01`, `NVIDIA GeForce RTX 4070`, processos genéricos), sem expor hostname ou aplicativos privados do usuário.
