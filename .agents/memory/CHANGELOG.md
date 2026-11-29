@@ -4,6 +4,19 @@ Este arquivo registra cronologicamente (do mais recente para o mais antigo) toda
 
 ---
 
+## [2026-11-29] — v0.7.4: Galeria de Mídia Sanitizada (`docs/assets/`) e Gerador Reprodutível
+- **Contexto / Motivação**: Exibir screenshots e GIF animado do `wintop` no `README.md` com dados 100% mascarados, moldura autêntica do Windows Terminal (Windows 11) e script portátil para regerar facilmente caso o layout da TUI mude.
+- **Solução Aplicada**:
+  1. Gerados `docs/assets/wintop-demo.gif` (`941.5 KB`) e 4 screenshots PNG (`default`, `ubuntu`, `tokyo_night`, `cyberpunk`) em `218×45` colunas (`2677×1151 px`) com fonte `Cascadia Mono` e moldura Windows 11 Terminal, incorporados no `README.md`.
+  2. Salvo o gerador portátil em `.agents/skills/update-manual/scripts/generate_assets.py` e documentado o contexto/parâmetros em `update-manual/SKILL.md`, `.agents/memory/CONTEXT.md` e `changelog/CONTEXTO_APRENDIZADO.md`.
+- **Arquivos Modificados**:
+  - `[NEW]` `docs/assets/*`, `.agents/skills/update-manual/scripts/generate_assets.py`
+  - `[MODIFY]` `README.md`, `.agents/skills/update-manual/SKILL.md`, `.agents/memory/CONTEXT.md`
+- **Impacto de Recursos**: Neutro no runtime do `wintop` (apenas documentação, mídia e script auxiliar sob demanda).
+- **Notas de Reversão (*Rollback*)**: Remover `docs/assets/`, `.agents/skills/update-manual/scripts/generate_assets.py` e reverter as seções adicionadas em `README.md`, `SKILL.md` e `CONTEXT.md`.
+
+---
+
 ## [2026-11-28] — v0.7.3: Estrutura SDD + TDD e Remoção de Emoticon Térmico
 - **Contexto / Motivação**: Estruturar o repositório para desenvolvimento orientado por IA com **SDD** e **TDD** (mantendo a arquitetura enxuta dos 4 módulos na raiz, sem DDD/`domain/`), criando o diário local `changelog/` (ignorado pelo `.gitignore`), as skills do fluxo (`sdd-feature-builder`, `tdd-domain-workflow`, `project-changelog`), guardrails numerados `G-01`..`G-09` em `AGENTS.md`, além da remoção do emoticon `🌡` na exibição da temperatura da CPU.
 - **Solução Aplicada**:
