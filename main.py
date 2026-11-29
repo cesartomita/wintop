@@ -96,7 +96,7 @@ def _run_temp_diagnostic(config: AppConfig, console: Console) -> int:
     console.print(tbl)
     if not active_found:
         console.print(
-            "\n[bold #f59e0b]Por que aparece '🌡 N/D'?[/]\n"
+            "\n[bold #f59e0b]Por que aparece 'N/D'?[/]\n"
             "  • O Windows bloqueia leitura direta de sensores AMD Ryzen / Intel MSR em modo usuário.\n"
             "  • Ative uma das opções abaixo em segundo plano (sem reiniciar o wintop):\n"
             "    1. [bold]MSI Afterburner[/]: abra-o e, em [italic]Configurações → Monitoramento[/], marque [bold]Temperatura da CPU[/].\n"
