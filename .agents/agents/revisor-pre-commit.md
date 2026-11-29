@@ -25,11 +25,11 @@ git status --short; git diff --stat; git diff --cached --stat
 - Caso contrário, leia `git diff` e `git diff --cached` e abra os arquivos não rastreados (`??`) listados no `git status`.
 - Ignore `.venv/`, `__pycache__/`, `*.egg-info/` e `uv.lock` (apenas confirme que `uv.lock` só mudou se `pyproject.toml` mudou).
 
-### 2. Rodar os dois scripts de checagem
+### 2. Rodar os testes e os dois scripts de checagem
 ```powershell
-uv run .agents/skills/performance-guardrails/scripts/check_guardrails.py --bench; uv run .agents/skills/update-manual/scripts/check_manual_sync.py
+uv run python -m unittest discover -s tests -v; uv run .agents/skills/performance-guardrails/scripts/check_guardrails.py --bench; uv run .agents/skills/update-manual/scripts/check_manual_sync.py
 ```
-Registre o resultado de cada pilar, a RAM média/pico (teto `< 40,0 MB`), a CPU média/pico (teto `< 0,50%`) e o status da sincronização do manual.
+Registre a quantidade de testes aprovados/falhos, o resultado de cada pilar, a RAM média/pico (teto `< 40,0 MB`), a CPU média/pico (teto `< 0,50%`) e o status da sincronização do manual.
 
 ### 3. Checagens manuais (o que os scripts NÃO cobrem)
 Revise apenas o código alterado/novo, com base no [`AGENTS.md`](../../AGENTS.md) e em [`.agents/memory/CONTEXT.md`](../memory/CONTEXT.md):
