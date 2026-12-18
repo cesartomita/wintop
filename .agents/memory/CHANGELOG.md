@@ -4,6 +4,20 @@ Este arquivo registra cronologicamente (do mais recente para o mais antigo) toda
 
 ---
 
+## [2026-12-06] — v0.8.0: Telemetria de Atividade/Latência de Discos (`pdh.dll`) e Modo Detalhado `[d]`
+- **Contexto / Motivação**: Exibir porcentagem de atividade do disco (`Ativ.%`, equivalente ao Gerenciador de Tarefas do Windows), além de leitura, gravação e tempo médio de resposta (`ms`) por unidade sem aumentar a poluição visual no modo padrão.
+- **Solução Aplicada**:
+  1. Adicionado `_WindowsDiskPerfReader` em `collectors.py` consultando `\LogicalDisk(*)` via `pdh.dll` (`% Idle Time`, `Avg. Disk sec/Transfer`, `Disk Read Bytes/sec`, `Disk Write Bytes/sec`) em ~`0,38 ms`/ciclo com buffer reutilizável e fechamento em `SystemCollector.close()`.
+  2. Adicionados `disk_detailed = false` em `config.toml`/`config.py` e atalho ao vivo **`[d]`** em `main.py`/`ui.py` alternando entre Compacto (5 discos, `FS` + `Ativ.%`, `3:2`) e Detalhado (8 discos, `Ativ.%`, `Leitura`, `Gravação`, `Resp. ms`, `7:3` na faixa e `row_mid ratio=3`).
+  3. Cobertura completa via `unittest` (`tests/test_config.py`, `tests/test_collectors.py`, `tests/test_ui.py`) e sincronização de `docs/MANUAL.md`, `docs/guias/configuracao-e-temas.md`, `README.md`, `check_manual_sync.py` e `changelog/specs/002-disco-detalhado-pdh.md`.
+- **Arquivos Modificados**:
+  - `[MODIFY]` `collectors.py`, `config.py`, `config.toml`, `ui.py`, `main.py`, `tests/test_config.py`, `tests/test_collectors.py`, `tests/test_ui.py`, `docs/MANUAL.md`, `docs/guias/configuracao-e-temas.md`, `README.md`, `.agents/skills/update-manual/scripts/check_manual_sync.py`
+  - `[NEW]` `changelog/specs/002-disco-detalhado-pdh.md`
+- **Impacto de Recursos**: Mantido dentro do orçamento (`< 40,0 MB RAM` e `< 0,50% CPU`, validado via `check_guardrails.py --bench`).
+- **Notas de Reversão (*Rollback*)**: Remover `_WindowsDiskPerfReader` e os novos campos opcionais de `DiskPartitionSnapshot`/`DiskSnapshot` em `collectors.py`, `disk_detailed` em `config.py`/`config.toml`, o atalho `d` em `main.py`, a ramificação detalhada em `ui.py`, e restaurar `docs/MANUAL.md`/`check_manual_sync.py`.
+
+---
+
 ## [2026-11-29] — v0.7.4: Galeria de Mídia Sanitizada (`docs/assets/`) e Gerador Reprodutível
 - **Contexto / Motivação**: Exibir screenshots e GIF animado do `wintop` no `README.md` com dados 100% mascarados, moldura autêntica do Windows Terminal (Windows 11) e script portátil para regerar facilmente caso o layout da TUI mude.
 - **Solução Aplicada**:

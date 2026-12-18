@@ -182,6 +182,7 @@ class AppConfig:
     show_empty_gpu: bool = False
     cpu_temp_file: str = ""
     auto_start_msi_afterburner: bool = False
+    disk_detailed: bool = False
     panels: PanelsConfig = field(default_factory=PanelsConfig)
     theme: ThemeConfig = field(default_factory=ThemeConfig)
     watchlist: tuple[str, ...] = DEFAULT_WATCHLIST
@@ -204,6 +205,10 @@ class AppConfig:
                 cleaned.append(display)
         self.watchlist = tuple(cleaned)
         self.watchlist_lookup = lookup
+
+    def toggle_disk_detailed(self) -> bool:
+        self.disk_detailed = not self.disk_detailed
+        return self.disk_detailed
 
     def toggle_sort_by(self) -> str:
         order = ("cpu", "memory", "disk")
@@ -311,6 +316,10 @@ def load_config(path: Path | str = "config.toml") -> AppConfig:
         gen.get("auto_start_msi_afterburner", raw.get("auto_start_msi_afterburner")),
         False,
     )
+    disk_detailed = _as_bool(
+        gen.get("disk_detailed", raw.get("disk_detailed")),
+        False,
+    )
 
     panels = PanelsConfig(
         cpu=_as_bool(pan.get("cpu"), True),
@@ -357,6 +366,7 @@ def load_config(path: Path | str = "config.toml") -> AppConfig:
         show_empty_gpu=show_empty_gpu,
         cpu_temp_file=cpu_temp_file,
         auto_start_msi_afterburner=auto_start_msi_afterburner,
+        disk_detailed=disk_detailed,
         panels=panels,
         theme=theme,
         watchlist=targets,

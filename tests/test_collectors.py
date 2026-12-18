@@ -6,7 +6,13 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from collectors import ProcessEntry, SystemCollector, _WindowsCpuTempReader
+from collectors import (
+    ProcessEntry,
+    SystemCollector,
+    _WindowsCpuTempReader,
+    _WindowsDiskPerfReader,
+    _normalize_drive_key,
+)
 from config import AppConfig
 
 
@@ -157,6 +163,26 @@ class TestCollectors(unittest.TestCase):
             self.assertEqual(len(snap.watchlist), len(cfg.watchlist))
         finally:
             col.close()
+
+    def test_disk_perf_helpers_and_conversion(self) -> None:
+        self.assertEqual(_normalize_drive_key("C:\\"), "C:")
+        self.assertEqual(_normalize_drive_key("  d:/ "), "D:")
+        self.assertEqual(_normalize_drive_key("_Total"), "_TOTAL")
+
+        self.assertEqual(_WindowsDiskPerfReader._idle_to_active_pct(98.5), 1.5)
+        self.assertEqual(_WindowsDiskPerfReader._idle_to_active_pct(0.0), 100.0)
+        self.assertEqual(_WindowsDiskPerfReader._idle_to_active_pct(-5.0), 100.0)
+        self.assertEqual(_WindowsDiskPerfReader._idle_to_active_pct(105.0), 0.0)
+
+        self.assertEqual(_WindowsDiskPerfReader._sec_to_ms(0.0124), 12.4)
+        self.assertEqual(_WindowsDiskPerfReader._sec_to_ms(-0.1), 0.0)
+
+    def test_disk_perf_reader_fallback_when_closed(self) -> None:
+        reader = _WindowsDiskPerfReader()
+        reader.close()
+        drives, total_active = reader.read_all()
+        self.assertEqual(drives, {})
+        self.assertIsNone(total_active)
 
 
 if __name__ == "__main__":

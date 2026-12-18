@@ -1,6 +1,6 @@
 # 📖 Manual Completo de Uso, Ações e Funcionalidades (`wintop`)
 
-> **Versão atual do Manual:** `v0.7.1`  
+> **Versão atual do Manual:** `v0.8.0`  
 > **Público-alvo:** Usuários e operadores do `wintop` no Windows Terminal.
 
 ---
@@ -51,6 +51,7 @@ O `wintop` possui um sistema de leitura de teclado não-bloqueante nativo do Win
 | :---: | :--- | :--- |
 | **`t`** | **Alternar Tema de Cores** | Cicla imediatamente pelos **9 temas integrados** (`default` → `btop_line` → `cyberpunk` → `nord` → `dracula` → `matrix` → `ubuntu` → `tokyo_night` → `solarized`). Cada tema aplica sua própria paleta TrueColor e seu estilo de barra padrão. |
 | **`b`** | **Alternar Estilo de Barra** | Cicla imediatamente pelos **7 formatos visuais de barra** (`█░` → `━─` → `■·` → `⣿·` → `▓░` → `┃·` → `●○`), mantendo as cores do tema que estiver ativo no momento. |
+| **`d`** | **Alternar Modo Detalhado de Discos** | Alterna o painel **Discos & I/O** entre **Compacto** (até 5 unidades + `FS` + `Ativ.%`) e **Detalhado** (até 8 unidades com `Ativ.%`, `Leitura`, `Gravação` e `Resp.` em `ms`), mantendo o painel **Rede** visível (`7:3`). |
 | **`s`** | **Alternar Ordenação de Processos** | Cicla instantaneamente o critério do painel **Top Processos** entre **Maior Uso de CPU (`CPU% ▼`)** → **Maior Uso de Memória (`RAM ▼`)** → **Maior Uso de Disco (`DISCO ▼`)**. |
 | **`r`** | **Hot-Reload (`config.toml`)** | Recarrega o arquivo `config.toml` do disco ao vivo. Ideal para ligar/desligar painéis, editar a `watchlist` ou testar cores customizadas sem fechar o programa. |
 | **`q`** ou **`Ctrl+C`** | **Sair Limpamente** | Encerra o monitoramento imediatamente, restaurando o buffer do terminal e fechando os handles nativos (`nvml.dll` e `pdh.dll`). |
@@ -110,7 +111,7 @@ Independentemente do tema escolhido, as cores das barras e números percentuais 
 
 ### 4.1. Cabeçalho Superior e Auto-Telemetria (`self`)
 - **Esquerda:** Nome da máquina (`hostname`), tempo de atividade do Windows (`Up: hh:mm:ss`) e número total de processos ativos no sistema (`Procs: N`).
-- **Centro:** Barra interativa mostrando os atalhos (`[q]`, `[r]`, `[s]`, `[t]`, `[b]`), o tema atual e o formato da barra atual.
+- **Centro:** Barra interativa mostrando os atalhos (`[q]`, `[r]`, `[s]`, `[t]`, `[b]`, `[d]`), o tema atual, o formato da barra e o modo de discos.
 - **Direita (`self: XX.X MB │ X.XX% CPU`):** Mede em tempo real o próprio processo `wintop`. Fica verde enquanto o consumo estiver dentro do orçamento rígido (`< 40,0 MB RAM` e `< 0,50% CPU`).
 
 ---
@@ -154,10 +155,10 @@ Lê diretamente a `nvml.dll` do driver NVIDIA combinada com os contadores WDDM 2
 ---
 
 ### 4.5. Painel `Discos & I/O`
-- **Topo (`I/O Leitura` e `Escrita`):** Mostra a velocidade instantânea de leitura (em verde `ok`) e gravação (em ciano `accent`) somando todos os discos físicos, acompanhadas de sparklines auto-escaláveis.
-- **Tabela de Unidades (`Unid.`, `FS`, `Uso`, `%`, `Usado / Total`):**
-  - Lista todas as partições montadas com mídia válida (`C:\`, `D:\`, `E:\`, `G:\`, etc.).
-  - A barra `Uso` muda automaticamente de **verde (`ok`)** para **âmbar (`warn`, `>= 75%`)** e **vermelho (`crit`, `>= 90%`)** conforme o disco enche.
+- **Topo (`I/O Leitura`, `Escrita` e `Ativ.`):** Mostra a velocidade instantânea de leitura (em verde `ok`) e gravação (em ciano `accent`) somando todos os discos físicos, acompanhadas de sparklines auto-escaláveis, além do **Tempo de Atividade Global (`Ativ.: XX%`)** lido via `pdh.dll` (`\LogicalDisk(_Total)\% Idle Time`).
+- **Modo Compacto (`[d]` desligado — até 5 unidades):** Exibe `Unid.`, `FS`, `Uso`, `%`, `Usado / Total` e **`Ativ.%`** (porcentagem de uso / tempo ativo equivalente ao Gerenciador de Tarefas do Windows).
+- **Modo Detalhado (`[d]` ativado — até 8 unidades):** Amplia o painel na faixa do meio (proporção `7:3` com **Rede**) e substitui `FS` pelas métricas por unidade: **`Ativ.%`**, **`Leitura`** (`B/s`), **`Gravação`** (`B/s`) e **`Resp.`** (tempo médio de resposta `\LogicalDisk(*)\Avg. Disk sec/Transfer` em `ms`: `< 10 ms` verde `ok`, `10–49 ms` âmbar `warn`, `>= 50 ms` vermelho `crit`).
+- A barra `Uso` muda automaticamente de **verde (`ok`)** para **âmbar (`warn`, `>= 75%`)** e **vermelho (`crit`, `>= 90%`)** conforme o disco enche.
 
 ---
 
@@ -199,6 +200,7 @@ Resumo de todas as chaves disponíveis no arquivo [`config.toml`](../config.toml
 | `[general]` | `show_empty_gpu` | `false` | Se `false`, oculta o painel GPU caso não haja GPU NVIDIA. |
 | `[general]` | `cpu_temp_file` | `""` | Caminho opcional para arquivo `.sensor` com a temperatura da CPU. |
 | `[general]` | `auto_start_msi_afterburner` | `false` | Se `true`, inicia automaticamente o MSI Afterburner minimizado (`/m`) ao abrir o `wintop`. |
+| `[general]` | `disk_detailed` | `false` | Se `true`, inicia o painel **Discos & I/O** em modo detalhado (alternável ao vivo com `d`). |
 | `[panels]` | `cpu`, `memory`, `disks`, `network`, `gpu`, `top_processes`, `watchlist` | `true` | `true` ou `false` (remove o painel e redistribui o espaço na tela). |
 | `[theme]` | `preset` | `"default"` | `"default"`, `"btop_line"`, `"cyberpunk"`, `"nord"`, `"dracula"`, `"matrix"`, `"ubuntu"`, `"tokyo_night"`, `"solarized"`. |
 | `[theme]` | `bar_style` | `"block"` | `"block"`, `"line"`, `"square"`, `"braille"`, `"shaded"`, `"pipe"`, `"dot"`. |

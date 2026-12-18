@@ -90,6 +90,10 @@ class DiskPartitionSnapshot:
     used_bytes: int
     total_bytes: int
     pct: float
+    active_pct: float | None = None
+    read_bytes_per_sec: float = 0.0
+    write_bytes_per_sec: float = 0.0
+    avg_response_ms: float | None = None
 
 
 @dataclass(slots=True)
@@ -97,6 +101,19 @@ class DiskSnapshot:
     partitions: list[DiskPartitionSnapshot]
     read_bytes_per_sec: float
     write_bytes_per_sec: float
+    total_active_pct: float | None = None
+
+
+@dataclass(slots=True)
+class _DiskDrivePerf:
+    active_pct: float | None = None
+    read_bytes_per_sec: float = 0.0
+    write_bytes_per_sec: float = 0.0
+    avg_response_ms: float | None = None
+
+
+def _normalize_drive_key(mountpoint: str) -> str:
+    return mountpoint.strip().rstrip("\\/").upper()
 
 
 @dataclass(slots=True)
@@ -895,6 +912,145 @@ class _WindowsGpuEngineReader:
             self._supported = False
 
 
+class _WindowsDiskPerfReader:
+    """
+    Lê Tempo de Atividade (%), Latência Média (ms) e Throughput de Leitura/Gravação por unidade
+    via contadores nativos `\\LogicalDisk(*)` do `pdh.dll` (zero WMI / zero subprocess),
+    reutilizando um buffer ctypes único.
+    """
+
+    def __init__(self) -> None:
+        self._pdh = None
+        self._query = wintypes.HANDLE()
+        self._ctr_idle = wintypes.HANDLE()
+        self._ctr_lat = wintypes.HANDLE()
+        self._ctr_read = wintypes.HANDLE()
+        self._ctr_write = wintypes.HANDLE()
+        self._supported = False
+        self._buf = (ctypes.c_byte * 16384)()
+        self._buf_cap = 16384
+        self._cached_drives: dict[str, _DiskDrivePerf] = {}
+        self._cached_total_active: float | None = None
+        self._init_pdh()
+
+    def _init_pdh(self) -> None:
+        if sys.platform != "win32":
+            return
+        try:
+            pdh = ctypes.WinDLL("pdh.dll")
+            if pdh.PdhOpenQueryW(None, None, ctypes.byref(self._query)) != 0:
+                return
+            specs = (
+                (r"\LogicalDisk(*)\% Idle Time", self._ctr_idle),
+                (r"\LogicalDisk(*)\Avg. Disk sec/Transfer", self._ctr_lat),
+                (r"\LogicalDisk(*)\Disk Read Bytes/sec", self._ctr_read),
+                (r"\LogicalDisk(*)\Disk Write Bytes/sec", self._ctr_write),
+            )
+            for path, handle in specs:
+                if pdh.PdhAddEnglishCounterW(self._query, path, None, ctypes.byref(handle)) != 0:
+                    pdh.PdhCloseQuery(self._query)
+                    return
+            pdh.PdhCollectQueryData(self._query)
+            self._pdh = pdh
+            self._supported = True
+        except Exception:
+            self._supported = False
+
+    @staticmethod
+    def _idle_to_active_pct(idle_pct: float) -> float:
+        return round(min(100.0, max(0.0, 100.0 - float(idle_pct))), 1)
+
+    @staticmethod
+    def _sec_to_ms(sec_val: float) -> float:
+        return round(max(0.0, float(sec_val) * 1000.0), 1)
+
+    def _read_counter_map(self, counter_handle: wintypes.HANDLE) -> dict[str, float]:
+        if self._pdh is None:
+            return {}
+        buf_size = wintypes.DWORD(self._buf_cap)
+        item_count = wintypes.DWORD(0)
+        st = self._pdh.PdhGetFormattedCounterArrayW(
+            counter_handle,
+            0x00000200,
+            ctypes.byref(buf_size),
+            ctypes.byref(item_count),
+            self._buf,
+        )
+        if (st & 0xFFFFFFFF) == 0x800007D2 and buf_size.value > self._buf_cap:
+            self._buf_cap = int(buf_size.value * 1.25)
+            self._buf = (ctypes.c_byte * self._buf_cap)()
+            buf_size = wintypes.DWORD(self._buf_cap)
+            st = self._pdh.PdhGetFormattedCounterArrayW(
+                counter_handle,
+                0x00000200,
+                ctypes.byref(buf_size),
+                ctypes.byref(item_count),
+                self._buf,
+            )
+        if st != 0 or item_count.value <= 0:
+            return {}
+        items = ctypes.cast(self._buf, ctypes.POINTER(_PdhFmtCounterValueItemW))
+        out: dict[str, float] = {}
+        for i in range(item_count.value):
+            if items[i].FmtValue.CStatus != 0:
+                continue
+            key = _normalize_drive_key(items[i].szName or "")
+            if key:
+                out[key] = float(items[i].FmtValue.doubleValue)
+        return out
+
+    def read_all(self) -> tuple[dict[str, _DiskDrivePerf], float | None]:
+        if not self._supported or self._pdh is None:
+            return {}, None
+        try:
+            if self._pdh.PdhCollectQueryData(self._query) != 0:
+                return self._cached_drives, self._cached_total_active
+            idle_map = self._read_counter_map(self._ctr_idle)
+            lat_map = self._read_counter_map(self._ctr_lat)
+            read_map = self._read_counter_map(self._ctr_read)
+            write_map = self._read_counter_map(self._ctr_write)
+
+            total_active = (
+                self._idle_to_active_pct(idle_map["_TOTAL"])
+                if "_TOTAL" in idle_map
+                else None
+            )
+            keys = (
+                set(idle_map.keys())
+                | set(lat_map.keys())
+                | set(read_map.keys())
+                | set(write_map.keys())
+            )
+            keys.discard("_TOTAL")
+            drives: dict[str, _DiskDrivePerf] = {}
+            for key in keys:
+                idle_v = idle_map.get(key)
+                lat_v = lat_map.get(key)
+                drives[key] = _DiskDrivePerf(
+                    active_pct=(
+                        self._idle_to_active_pct(idle_v) if idle_v is not None else None
+                    ),
+                    read_bytes_per_sec=max(0.0, read_map.get(key, 0.0)),
+                    write_bytes_per_sec=max(0.0, write_map.get(key, 0.0)),
+                    avg_response_ms=(
+                        self._sec_to_ms(lat_v) if lat_v is not None else None
+                    ),
+                )
+            self._cached_drives = drives
+            self._cached_total_active = total_active
+            return drives, total_active
+        except Exception:
+            return self._cached_drives, self._cached_total_active
+
+    def close(self) -> None:
+        if self._supported and self._pdh is not None:
+            try:
+                self._pdh.PdhCloseQuery(self._query)
+            except Exception:
+                pass
+            self._supported = False
+
+
 class SystemCollector:
     """Coletor de métricas de baixíssimo custo para Windows (Zero WMI / Zero Subprocess)."""
 
@@ -961,6 +1117,9 @@ class SystemCollector:
 
         # Leitor WDDM de motores da GPU (3D, Copy, VideoDecode, VideoEncode via pdh.dll)
         self._gpu_engine_reader = _WindowsGpuEngineReader()
+
+        # Leitor PDH de atividade, latência e throughput por unidade lógica
+        self._disk_perf_reader = _WindowsDiskPerfReader()
 
         # Inicialização única da NVML (via nvml.dll nativa em ctypes ou pynvml)
         self._gpu_available = False
@@ -1030,6 +1189,7 @@ class SystemCollector:
     def close(self) -> None:
         self._cpu_temp_reader.close()
         self._gpu_engine_reader.close()
+        self._disk_perf_reader.close()
         if self._gpu_available:
             if self._nvml_dll is not None:
                 try:
@@ -1252,6 +1412,11 @@ class SystemCollector:
         self.disk_read_history.append(read_bps)
         self.disk_write_history.append(write_bps)
 
+        per_drive: dict[str, _DiskDrivePerf] = {}
+        total_active: float | None = None
+        if self._config.panels.disks:
+            per_drive, total_active = self._disk_perf_reader.read_all()
+
         if (
             refresh_partitions or not self._cached_partitions
         ) and self._config.panels.disks:
@@ -1279,10 +1444,20 @@ class SystemCollector:
                 pass
             self._cached_partitions = parts
 
+        if per_drive and self._cached_partitions:
+            for pt in self._cached_partitions:
+                perf = per_drive.get(_normalize_drive_key(pt.mountpoint))
+                if perf is not None:
+                    pt.active_pct = perf.active_pct
+                    pt.read_bytes_per_sec = perf.read_bytes_per_sec
+                    pt.write_bytes_per_sec = perf.write_bytes_per_sec
+                    pt.avg_response_ms = perf.avg_response_ms
+
         return DiskSnapshot(
             partitions=self._cached_partitions,
             read_bytes_per_sec=read_bps,
             write_bytes_per_sec=write_bps,
+            total_active_pct=total_active,
         )
 
     def _collect_network(self, dt: float) -> NetworkSnapshot:

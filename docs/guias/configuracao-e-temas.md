@@ -19,6 +19,7 @@ sort_by = "cpu"
 show_empty_gpu = false
 cpu_temp_file = ""
 auto_start_msi_afterburner = false
+disk_detailed = false
 ```
 
 | Chave | Tipo | Padrão | Limites Aceitos | Descrição |
@@ -31,6 +32,7 @@ auto_start_msi_afterburner = false
 | `show_empty_gpu` | `bool` | `false` | `true` / `false` | Se `false`, oculta automaticamente o painel de GPU quando não há GPU NVIDIA disponível, redistribuindo o espaço para CPU e Memória. |
 | `cpu_temp_file` | `str` | `""` | Caminho de arquivo | Caminho opcional para arquivo `.sensor`/`.txt` contendo a temperatura da CPU em °C. |
 | `auto_start_msi_afterburner` | `bool` | `false` | `true` / `false` | Se `true`, inicia automaticamente o MSI Afterburner minimizado (`/m`) caso esteja fechado ao abrir o `wintop`. |
+| `disk_detailed` | `bool` | `false` | `true` / `false` | Se `true`, inicia o painel **Discos & I/O** no modo detalhado (alternável ao vivo com `d`). |
 
 ---
 

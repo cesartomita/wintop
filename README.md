@@ -124,6 +124,7 @@ python main.py
 | **`s`** | Cicla instantaneamente a ordenação do painel **Top Processos** entre **CPU%** (`cpu`), **RAM** (`memory`) e **Disco** (`disk`) |
 | **`t`** | Alterna ao vivo entre os **9 Temas de Cores** (`default`, `btop_line`, `cyberpunk`, `nord`, `dracula`, `matrix`, `ubuntu`, `tokyo_night`, `solarized`) |
 | **`b`** | Alterna ao vivo entre os **7 Estilos de Barra de Uso** (`█░`, `━─`, `■·`, `⣿·`, `▓░`, `┃·`, `●○`) |
+| **`d`** | Alterna o painel **Discos & I/O** entre Compacto (`Ativ.%`) e Detalhado (`Ativ.%`, `Leitura`, `Gravação`, `Resp. ms`) |
 
 ---
 

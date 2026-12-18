@@ -23,9 +23,11 @@ from config import BAR_STYLES, AppConfig, PanelsConfig, ThemeConfig
 from ui import (
     DashboardRenderer,
     fmt_bytes,
+    fmt_latency_ms,
     fmt_uptime,
     render_bar,
     render_sparkline,
+    style_for_disk_latency,
     style_for_disk_rate,
 )
 
@@ -118,6 +120,67 @@ class TestUI(unittest.TestCase):
         self.assertEqual(style_for_disk_rate(1024.0, thm), "bold cyan")
         self.assertEqual(style_for_disk_rate(15.0 * 1024**2, thm), "bold yellow")
         self.assertEqual(style_for_disk_rate(60.0 * 1024**2, thm), "bold red")
+
+    def test_fmt_latency_ms_and_style_for_disk_latency(self) -> None:
+        self.assertEqual(fmt_latency_ms(None), "N/D")
+        self.assertEqual(fmt_latency_ms(0.0), "0.0 ms")
+        self.assertEqual(fmt_latency_ms(2.34), "2.3 ms")
+        self.assertEqual(fmt_latency_ms(14.8), "15 ms")
+
+        thm = ThemeConfig(ok="green", warn="yellow", crit="red", muted="grey50")
+        self.assertEqual(style_for_disk_latency(None, thm), "grey50")
+        self.assertEqual(style_for_disk_latency(0.0, thm), "grey50")
+        self.assertEqual(style_for_disk_latency(2.5, thm), "bold green")
+        self.assertEqual(style_for_disk_latency(12.0, thm), "bold yellow")
+        self.assertEqual(style_for_disk_latency(55.0, thm), "bold red")
+
+    def test_disks_panel_compact_vs_detailed_mode(self) -> None:
+        snap = _sample_snapshot()
+        snap.disks = DiskSnapshot(
+            partitions=[
+                DiskPartitionSnapshot(
+                    f"{drv}:\\",
+                    "NTFS",
+                    100 * 1024**3,
+                    200 * 1024**3,
+                    50.0,
+                    active_pct=18.0,
+                    read_bytes_per_sec=12 * 1024**2,
+                    write_bytes_per_sec=4 * 1024**2,
+                    avg_response_ms=3.4,
+                )
+                for drv in ("C", "D", "E", "F", "G", "H")
+            ],
+            read_bytes_per_sec=12 * 1024**2,
+            write_bytes_per_sec=4 * 1024**2,
+            total_active_pct=24.0,
+        )
+
+        buf = io.StringIO()
+        console = Console(file=buf, width=190, height=45)
+
+        compact_renderer = DashboardRenderer(AppConfig(disk_detailed=False))
+        console.print(compact_renderer.render(snap))
+        compact_out = buf.getvalue()
+        self.assertIn("Ativ.%", compact_out)
+        self.assertIn("FS", compact_out)
+        self.assertIn("[d]Disco", compact_out)
+        self.assertNotIn("[d]Disco+", compact_out)
+        self.assertNotIn("Gravação", compact_out)
+        self.assertNotIn("H:\\", compact_out)
+
+        buf.seek(0)
+        buf.truncate(0)
+        detailed_renderer = DashboardRenderer(AppConfig(disk_detailed=True))
+        console.print(detailed_renderer.render(snap))
+        detailed_out = buf.getvalue()
+        self.assertIn("Discos & I/O (Detalhado)", detailed_out)
+        self.assertIn("Leitura", detailed_out)
+        self.assertIn("Gravação", detailed_out)
+        self.assertIn("Resp.", detailed_out)
+        self.assertIn("[d]Disco+", detailed_out)
+        self.assertIn("H:\\", detailed_out)
+        self.assertNotIn("FS", detailed_out)
 
     def test_dashboard_renderer_full_and_all_panels_disabled(self) -> None:
         snap = _sample_snapshot()

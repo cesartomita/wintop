@@ -187,6 +187,14 @@ def main() -> int:
                         status_clear_at = time.perf_counter() + 2.5
                         live.update(renderer.render(snapshot), refresh=True)
                         continue
+                    if key == "d":
+                        detailed = config.toggle_disk_detailed()
+                        renderer.status_message = (
+                            "Discos: Detalhado" if detailed else "Discos: Compacto"
+                        )
+                        status_clear_at = time.perf_counter() + 2.5
+                        live.update(renderer.render(snapshot), refresh=True)
+                        continue
 
                     # Redesenha imediatamente se o usuário redimensionar o Windows Terminal
                     current_size = console.size

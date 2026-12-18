@@ -63,7 +63,7 @@ def main() -> int:
             missing.append(f"Opção [theme] ausente em docs/MANUAL.md: `{field.name}`")
 
     # 4. Verificar se os atalhos interativos essenciais e colunas de processo estão documentados
-    for token in ("[q]", "[r]", "[s]", "[t]", "[b]", "DISCO", '"disk"', "--diag-temp"):
+    for token in ("[q]", "[r]", "[s]", "[t]", "[b]", "[d]", "DISCO", '"disk"', "--diag-temp"):
         if token not in content:
             missing.append(f"Item essencial ausente em docs/MANUAL.md: `{token}`")
 

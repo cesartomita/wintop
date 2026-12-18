@@ -25,6 +25,8 @@ class TestConfig(unittest.TestCase):
         self.assertEqual(cfg.sort_by, "cpu")
         self.assertFalse(cfg.show_empty_gpu)
         self.assertFalse(cfg.auto_start_msi_afterburner)
+        self.assertFalse(cfg.disk_detailed)
+        self.assertFalse(cfg.disk_detailed)
 
         self.assertEqual(len(THEME_PRESETS), 9)
         self.assertEqual(len(BAR_STYLES), 7)
@@ -79,6 +81,7 @@ top_processes_count = 500
 sort_by = "ram"
 show_empty_gpu = true
 auto_start_msi_afterburner = true
+disk_detailed = true
 
 [panels]
 gpu = false
@@ -100,6 +103,7 @@ crit_threshold = 70.0
             self.assertEqual(cfg.sort_by, "memory")
             self.assertTrue(cfg.show_empty_gpu)
             self.assertTrue(cfg.auto_start_msi_afterburner)
+            self.assertTrue(cfg.disk_detailed)
             self.assertFalse(cfg.panels.gpu)
             self.assertEqual(cfg.theme.warn_threshold, 85.0)
             self.assertEqual(cfg.theme.crit_threshold, 85.0)
@@ -116,6 +120,15 @@ crit_threshold = 70.0
         self.assertEqual(cfg.toggle_sort_by(), "memory")
         self.assertEqual(cfg.toggle_sort_by(), "disk")
         self.assertEqual(cfg.toggle_sort_by(), "cpu")
+
+        self.assertTrue(cfg.toggle_disk_detailed())
+        self.assertTrue(cfg.disk_detailed)
+        self.assertFalse(cfg.toggle_disk_detailed())
+        self.assertFalse(cfg.disk_detailed)
+        self.assertTrue(cfg.toggle_disk_detailed())
+        self.assertTrue(cfg.disk_detailed)
+        self.assertFalse(cfg.toggle_disk_detailed())
+        self.assertFalse(cfg.disk_detailed)
 
         seen_themes = {cfg.theme.name}
         for _ in range(len(THEME_PRESETS) - 1):

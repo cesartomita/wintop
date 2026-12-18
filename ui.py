@@ -87,6 +87,27 @@ def style_for_disk_rate(bps: float, theme: ThemeConfig) -> str:
     return f"bold {theme.accent}"
 
 
+def fmt_latency_ms(ms: float | None) -> str:
+    """Formata tempo médio de resposta de disco em milissegundos."""
+    if ms is None:
+        return "N/D"
+    val = max(0.0, float(ms))
+    if val < 10.0:
+        return f"{val:.1f} ms"
+    return f"{val:.0f} ms"
+
+
+def style_for_disk_latency(ms: float | None, theme: ThemeConfig) -> str:
+    """Retorna estilo semântico para tempo médio de resposta de disco (ms)."""
+    if ms is None or ms < 0.05:
+        return theme.muted
+    if ms >= 50.0:
+        return f"bold {theme.crit}"
+    if ms >= 10.0:
+        return f"bold {theme.warn}"
+    return f"bold {theme.ok}"
+
+
 class DashboardRenderer:
     """Constrói o layout Rich adaptativo conforme os painéis ativos no config.toml."""
 
@@ -117,13 +138,15 @@ class DashboardRenderer:
 
         # Linha 2: Discos, Rede
         mid_panels: list[Layout] = []
+        disk_ratio = 7 if self.config.disk_detailed else 3
+        net_ratio = 3 if self.config.disk_detailed else 2
         if p.disks:
             mid_panels.append(
-                Layout(self._build_disks_panel(snap), name="disks", ratio=3)
+                Layout(self._build_disks_panel(snap), name="disks", ratio=disk_ratio)
             )
         if p.network:
             mid_panels.append(
-                Layout(self._build_network_panel(snap), name="network", ratio=2)
+                Layout(self._build_network_panel(snap), name="network", ratio=net_ratio)
             )
 
         # Linha 3: Top Processos, Watchlist
@@ -148,7 +171,9 @@ class DashboardRenderer:
             rows.append(row_top)
 
         if mid_panels:
-            row_mid = Layout(name="row_mid", ratio=2)
+            row_mid = Layout(
+                name="row_mid", ratio=3 if self.config.disk_detailed else 2
+            )
             row_mid.split_row(*mid_panels)
             rows.append(row_mid)
 
@@ -216,6 +241,11 @@ class DashboardRenderer:
         center.append(f"Tema:{thm.name} ", style="white")
         center.append("[b]", style=f"bold {thm.accent}")
         center.append(f"Barra:{thm.bar_fill}{thm.bar_empty}", style="white")
+        center.append(" [d]", style=f"bold {thm.accent}")
+        center.append(
+            "Disco+" if self.config.disk_detailed else "Disco",
+            style="white",
+        )
         if self.status_message:
             center.append(f" • {self.status_message}", style=f"bold {thm.ok}")
 
@@ -434,6 +464,7 @@ class DashboardRenderer:
     def _build_disks_panel(self, snap: SystemSnapshot) -> Panel:
         thm = self.config.theme
         dsk = snap.disks
+        detailed = self.config.disk_detailed
 
         wrapper = Table.grid(expand=True, padding=(0, 1))
         wrapper.add_column(ratio=1)
@@ -457,6 +488,16 @@ class DashboardRenderer:
             render_sparkline(snap.disk_write_history, width=14, max_val=None),
             style=thm.accent,
         )
+        io_line.append("  │  Ativ.: ", style=thm.muted)
+        if dsk.total_active_pct is None:
+            io_line.append("N/D", style=thm.muted)
+        else:
+            tot_style = (
+                thm.muted
+                if dsk.total_active_pct < 0.5
+                else f"bold {thm.color_for_percent(dsk.total_active_pct)}"
+            )
+            io_line.append(f"{dsk.total_active_pct:3.0f}%", style=tot_style)
         wrapper.add_row(io_line)
 
         part_tbl = Table(
@@ -465,30 +506,84 @@ class DashboardRenderer:
             show_header=True,
             header_style=f"bold {thm.accent}",
             padding=(0, 1),
+            collapse_padding=True,
+            pad_edge=False,
         )
-        part_tbl.add_column("Unid.", width=6)
-        part_tbl.add_column("FS", width=6, style=thm.muted)
-        part_tbl.add_column("Uso", width=16)
-        part_tbl.add_column("%", justify="right", width=6)
-        part_tbl.add_column("Usado / Total", justify="right")
+        if detailed:
+            part_tbl.add_column("Unid.", width=5, no_wrap=True)
+            part_tbl.add_column("Uso", width=11, no_wrap=True)
+            part_tbl.add_column("%", justify="right", width=6, no_wrap=True)
+            part_tbl.add_column("Usado / Total", justify="right", no_wrap=True)
+            part_tbl.add_column("Ativ.%", justify="right", width=6, no_wrap=True)
+            part_tbl.add_column("Leitura", justify="right", width=10, no_wrap=True)
+            part_tbl.add_column("Gravação", justify="right", width=10, no_wrap=True)
+            part_tbl.add_column("Resp.", justify="right", width=8, no_wrap=True)
+            bar_w = 10
+            max_rows = 8
+            title = f"[bold {thm.accent}]Discos & I/O[/] [{thm.muted}](Detalhado)[/]"
+        else:
+            part_tbl.add_column("Unid.", width=6, no_wrap=True)
+            part_tbl.add_column("FS", width=6, style=thm.muted, no_wrap=True)
+            part_tbl.add_column("Uso", width=15, no_wrap=True)
+            part_tbl.add_column("%", justify="right", width=6, no_wrap=True)
+            part_tbl.add_column("Usado / Total", justify="right", no_wrap=True)
+            part_tbl.add_column("Ativ.%", justify="right", width=6, no_wrap=True)
+            bar_w = 14
+            max_rows = 5
+            title = f"[bold {thm.accent}]Discos & I/O[/]"
 
-        for pt in dsk.partitions[:5]:
+        for pt in dsk.partitions[:max_rows]:
             p_col = thm.color_for_percent(pt.pct)
-            part_tbl.add_row(
-                Text(pt.mountpoint, style="bold white"),
-                pt.fstype,
-                render_bar(pt.pct, 14, thm),
-                Text(f"{pt.pct:4.1f}%", style=f"bold {p_col}"),
-                Text(
-                    f"{fmt_bytes(pt.used_bytes)} / {fmt_bytes(pt.total_bytes)}",
-                    style=thm.muted,
-                ),
-            )
+            if pt.active_pct is None:
+                act_cell = Text("N/D", style=thm.muted)
+            elif pt.active_pct < 0.5:
+                act_cell = Text("  0%", style=thm.muted)
+            else:
+                act_cell = Text(
+                    f"{pt.active_pct:3.0f}%",
+                    style=f"bold {thm.color_for_percent(pt.active_pct)}",
+                )
+
+            if detailed:
+                part_tbl.add_row(
+                    Text(pt.mountpoint, style="bold white"),
+                    render_bar(pt.pct, bar_w, thm),
+                    Text(f"{pt.pct:4.1f}%", style=f"bold {p_col}"),
+                    Text(
+                        f"{fmt_bytes(pt.used_bytes)} / {fmt_bytes(pt.total_bytes)}",
+                        style=thm.muted,
+                    ),
+                    act_cell,
+                    Text(
+                        fmt_bytes(pt.read_bytes_per_sec, "B/s"),
+                        style=style_for_disk_rate(pt.read_bytes_per_sec, thm),
+                    ),
+                    Text(
+                        fmt_bytes(pt.write_bytes_per_sec, "B/s"),
+                        style=style_for_disk_rate(pt.write_bytes_per_sec, thm),
+                    ),
+                    Text(
+                        fmt_latency_ms(pt.avg_response_ms),
+                        style=style_for_disk_latency(pt.avg_response_ms, thm),
+                    ),
+                )
+            else:
+                part_tbl.add_row(
+                    Text(pt.mountpoint, style="bold white"),
+                    pt.fstype,
+                    render_bar(pt.pct, bar_w, thm),
+                    Text(f"{pt.pct:4.1f}%", style=f"bold {p_col}"),
+                    Text(
+                        f"{fmt_bytes(pt.used_bytes)} / {fmt_bytes(pt.total_bytes)}",
+                        style=thm.muted,
+                    ),
+                    act_cell,
+                )
 
         wrapper.add_row(part_tbl)
         return Panel(
             wrapper,
-            title=f"[bold {thm.accent}]Discos & I/O[/]",
+            title=title,
             border_style=thm.border,
             box=box.ROUNDED,
             padding=(0, 1),

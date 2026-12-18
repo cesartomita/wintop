@@ -1,7 +1,7 @@
 # ============================================================================
 # wintop — Configuração do Monitor de Recursos para Windows Terminal
 # Atalhos em execução:
-#   [q] Sair  [r] Recarregar config  [s] Ordenar CPU/RAM  [t] Tema  [b] Barra
+#   [q] Sair  [r] Recarregar config  [s] Ordenar CPU/RAM  [t] Tema  [b] Barra  [d] Discos
 # ============================================================================
 
 [general]
@@ -29,6 +29,9 @@ cpu_temp_file = ""
 
 # Se true, inicia automaticamente o MSI Afterburner minimizado na bandeja (/m) caso esteja fechado
 auto_start_msi_afterburner = false
+
+# Se true, inicia o painel Discos & I/O em modo detalhado (alterne ao vivo com 'd')
+disk_detailed = false
 
 [panels]
 cpu = true
